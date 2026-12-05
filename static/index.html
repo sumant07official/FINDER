@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lead Finder – Geo Business Leads</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.Default.min.css">
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-mark">LF</div>
+      <div><div class="brand-name">Lead Finder</div><div class="brand-sub">Printing &amp; Packaging B2B</div></div>
+    </div>
+    <nav>
+      <a href="#dashboard" data-page="dashboard"><span class="ico">◧</span>Dashboard</a>
+      <a href="#new" data-page="new"><span class="ico">＋</span>New Search</a>
+      <a href="#saved" data-page="saved"><span class="ico">☆</span>Saved Searches</a>
+      <a href="#leads" data-page="leads"><span class="ico">☰</span>All Business Leads</a>
+      <a href="#map" data-page="map"><span class="ico">⌖</span>Map Explorer</a>
+      <a href="#categories" data-page="categories"><span class="ico">◈</span>Categories</a>
+      <a href="#export" data-page="export"><span class="ico">⇩</span>Export Center</a>
+      <a href="#history" data-page="history"><span class="ico">↻</span>Scraping History</a>
+      <a href="#settings" data-page="settings"><span class="ico">⚙</span>Settings</a>
+    </nav>
+    <div class="sidebar-foot">Map data © OpenStreetMap contributors</div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="menu-btn" id="menuBtn" aria-label="Menu">☰</button>
+      <h1 id="pageTitle">Dashboard</h1>
+      <div class="topbar-right" id="topbarRight"></div>
+    </header>
+
+    <!-- DASHBOARD -->
+    <section class="page" id="page-dashboard">
+      <div class="stats" id="dashStats"></div>
+      <div class="card">
+        <div class="card-head"><h2>Recent searches</h2><a class="btn primary" href="#new">＋ New Search</a></div>
+        <div id="dashJobs"></div>
+      </div>
+    </section>
+
+    <!-- NEW SEARCH -->
+    <section class="page" id="page-new">
+      <div class="search-grid">
+        <div class="card form-card">
+          <h2>Location</h2>
+          <label>Country<select disabled><option>India</option></select></label>
+          <label>State<select id="fState"><option value="">All India</option></select></label>
+          <label>District <span class="muted small" id="districtHint"></span>
+            <select id="fDistrict" disabled><option value="">All districts</option></select></label>
+          <label>City / Town<select id="fCity" disabled><option value="">All cities / towns</option></select></label>
+          <label>Search scope</label>
+          <div class="chips" id="scopeChips">
+            <span class="chip on" data-scope="area">Entire selected area</span>
+            <span class="chip" data-scope="radius">Radius around a point</span>
+          </div>
+          <div class="muted small" id="scopeHint"></div>
+          <div id="radiusBox" class="hidden">
+          <label>Locality or starting point
+            <div class="ac-wrap">
+              <input id="fLocality" placeholder="e.g. Virar, Andheri East, MIDC Bhosari" autocomplete="off">
+              <div class="ac-list" id="localityList"></div>
+            </div>
+            <span class="muted small">Or click anywhere on the map to set the centre.</span>
+          </label>
+          <label>Radius</label>
+          <div class="chips" id="radiusChips"></div>
+          <div class="row">
+            <input id="fRadius" type="number" min="0.1" max="100" step="0.1" value="5"> <span class="muted">km (custom)</span>
+          </div>
+          </div>
+          <div class="row gap">
+            <button class="btn" id="addLocBtn">＋ Add another location</button>
+            <button class="btn ghost" id="saveLocBtn">☆ Save location</button>
+          </div>
+          <div id="locList" class="loc-list"></div>
+
+          <h2 class="mt">Business keywords</h2>
+          <textarea id="fKeywords" rows="2" placeholder="Dry Fruits, Sweet Shops, Bakeries, Restaurants"></textarea>
+          <div class="chips suggest" id="kwSuggest"></div>
+
+          <h2 class="mt">Data providers</h2>
+          <div id="providerBoxes"></div>
+        </div>
+
+        <div class="card map-card">
+          <div class="map-head">
+            <div id="centerLabel" class="muted">No centre selected</div>
+            <div class="muted small" id="centerCoords"></div>
+          </div>
+          <div id="searchMap" class="map"></div>
+        </div>
+      </div>
+
+      <div class="card run-card">
+        <div class="row between">
+          <div>
+            <div class="muted small">Ready to search</div>
+            <div id="runSummary" class="run-summary">Pick a location and enter at least one keyword.</div>
+          </div>
+          <button class="btn primary big" id="startBtn" disabled>Start Search</button>
+        </div>
+        <div id="progressBox" class="hidden">
+          <div class="progress"><div id="progressBar"></div></div>
+          <div class="row between small"><span id="progressText"></span><span id="progressStatus"></span></div>
+          <div class="stats compact" id="jobStats"></div>
+          <div id="jobWarnings"></div>
+          <div class="row gap" id="jobActions"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SAVED -->
+    <section class="page" id="page-saved">
+      <div class="card"><div class="card-head"><h2>Saved search locations</h2></div><div id="savedList"></div></div>
+    </section>
+
+    <!-- LEADS -->
+    <section class="page" id="page-leads">
+      <div class="card">
+        <div class="filters" id="leadFilters">
+          <input id="lfQ" placeholder="Search name, address, phone…">
+          <select id="lfJob"><option value="">All searches</option></select>
+          <select id="lfState"><option value="">All states</option></select>
+          <select id="lfCity"><option value="">All cities/areas</option></select>
+          <select id="lfKeyword"><option value="">All keywords</option></select>
+          <label class="check"><input type="checkbox" id="lfPhone"> Has phone</label>
+          <label class="check"><input type="checkbox" id="lfWeb"> Has website</label>
+        </div>
+        <div class="row between table-bar">
+          <div class="muted small" id="leadCount"></div>
+          <div class="row gap">
+            <span class="muted small" id="selCount"></span>
+            <button class="btn small" id="mapFilteredBtn">⌖ Show on map</button>
+            <button class="btn small" id="exportSelBtn" disabled>⇩ Export selected</button>
+            <button class="btn small primary" id="exportFilteredBtn">⇩ Export filtered</button>
+          </div>
+        </div>
+        <div class="table-wrap"><table class="leads" id="leadTable"></table></div>
+        <div class="pager" id="pager"></div>
+      </div>
+    </section>
+
+    <!-- MAP EXPLORER -->
+    <section class="page" id="page-map">
+      <div class="explorer">
+        <div class="card explorer-side">
+          <div class="filters col">
+            <select id="mfJob"><option value="">All searches</option></select>
+            <input id="mfQ" placeholder="Filter by name…">
+          </div>
+          <div class="legend" id="legend"></div>
+          <div class="muted small" id="inView"></div>
+          <div class="side-list" id="sideList"></div>
+        </div>
+        <div class="card explorer-map"><div id="exploreMap" class="map"></div></div>
+      </div>
+    </section>
+
+    <!-- CATEGORIES -->
+    <section class="page" id="page-categories">
+      <div class="two-col">
+        <div class="card"><h2>Your search keywords</h2><div id="kwCats"></div></div>
+        <div class="card"><h2>Source categories <span class="muted small">(as tagged by the provider)</span></h2><div id="srcCats"></div></div>
+      </div>
+    </section>
+
+    <!-- EXPORT -->
+    <section class="page" id="page-export">
+      <div class="two-col">
+        <div class="card">
+          <h2>Export to Excel (.xlsx)</h2>
+          <p class="muted small">Sheets: Business Leads (19 columns) · Search Summary · Source Information · Extraction Metadata</p>
+          <label>Search job<select id="exJob"><option value="">All searches</option></select></label>
+          <label>State<select id="exState"><option value="">All states</option></select></label>
+          <label>City / area<select id="exCity"><option value="">All</option></select></label>
+          <label>Category (keyword)<select id="exKeyword"><option value="">All</option></select></label>
+          <label>Within radius (km from search centre)<input id="exRadius" type="number" min="0" step="0.5" placeholder="Any"></label>
+          <label class="check"><input type="checkbox" id="exPhone"> Only businesses with phone numbers</label>
+          <label class="check"><input type="checkbox" id="exWeb"> Only businesses with websites</label>
+          <label class="check"><input type="checkbox" id="exUnique" checked> Unique businesses only (merge duplicates)</label>
+          <label class="check"><input type="checkbox" id="exSelected"> Only selected businesses (<span id="exSelCount">0</span>)</label>
+          <div class="row gap mt"><button class="btn primary big" id="exBtn">⇩ Download Excel</button><span class="muted" id="exMsg"></span></div>
+        </div>
+        <div class="card"><h2>Export history</h2><div id="exHistory"></div></div>
+      </div>
+    </section>
+
+    <!-- HISTORY -->
+    <section class="page" id="page-history">
+      <div class="card"><div id="historyList"></div></div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="page" id="page-settings">
+      <div class="two-col">
+        <div class="card"><h2>Data providers</h2><div id="settingsProviders"></div></div>
+        <div class="card">
+          <h2>Configuration</h2>
+          <p>Settings and API keys are read from the <code>.env</code> file on the server. Keys are never sent to this browser.</p>
+          <pre class="code">GOOGLE_PLACES_API_KEY=your-key
+GOOGLE_MAX_REQUESTS_PER_JOB=150
+OSM_CONTACT_EMAIL=you@company.com</pre>
+          <p class="muted small">Restart the server after changing <code>.env</code>.</p>
+          <h2 class="mt">Data rules</h2>
+          <ul class="muted small rules">
+            <li>Only fields published by the provider are stored. Blank = not published. Nothing is guessed.</li>
+            <li>Zomato columns are filled only when a source links to zomato.com, and are marked unverified.</li>
+            <li>Providers return what is mapped or listed; no search is a complete census of every business.</li>
+            <li>OpenStreetMap data is ODbL-licensed: keep the attribution. Overture Maps data is CDLA-Permissive-2.0 / Apache-2.0 (free, attribution included in exports). Google Places data is subject to Google Maps Platform Terms.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Business detail drawer -->
+<div class="drawer hidden" id="drawer">
+  <div class="drawer-panel">
+    <button class="close" id="drawerClose">✕</button>
+    <div id="drawerBody"></div>
+  </div>
+</div>
+<div class="toast hidden" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.min.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

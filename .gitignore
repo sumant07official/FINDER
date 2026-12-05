@@ -1,0 +1,14 @@
+.env
+.venv/
+.venv-*/
+.vscode/
+data/
+backup-*/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.parquet
+*.parquet.part
+*.db
+*.db-wal
+*.db-shm
